@@ -13,18 +13,17 @@ The **VK_Clock** rendering engine draws a watchface supporting 4 types of hands 
 
 * **Analog Watchface (Rolex Daytona):**  
 <img width="280" height="325" alt="VK_Clock4" src="https://github.com/user-attachments/assets/a4cc7875-450a-4091-984b-d290673e42c8" />
-[Watch video: VK_Clock5.gif](docs/VK_Clock4.gif)
 
 * **Hybrid Digital-Analog Watchface (Casio AE-1200):**  
-  [Watch video: VK_Clock5.gif](docs/VK_Clock5.gif)
+<img width="280" height="320" alt="VK_Clock5" src="https://github.com/user-attachments/assets/267fdf17-a160-42d5-867e-8a9dc5a28207" />
 
 ### 2. Web Watchface Builder (DialEditor)
 Watchface elements are configured in a desktop browser using the exact same sprites rendered on the watch. You can drag elements into position with your mouse and save the configuration directly to the device over Wi-Fi or USB (Web Serial).
 
 * **Real-Time Analog Hand Configuration:**  
-  [Watch video: VK_Clock1.gif](docs/VK_Clock1.gif)
+<img width="480" height="250" alt="VK_Clock1" src="https://github.com/user-attachments/assets/56045c8e-f56a-4d02-b6e7-aa888eb890a5" />
 * **Configuring Segment Indicators:**  
-  [Watch video: VK_Clock2.gif](docs/VK_Clock2.gif)
+<img width="480" height="276" alt="VK_Clock2" src="https://github.com/user-attachments/assets/604f8099-2a86-40d0-aeed-22365abdb0e3" />
 
 ### 3. Built-in Device Web Portal
 The watch runs a lightweight HTTP server (accessible via its local IP address or through the fallback access point `VK_Clock` / `192.168.4.1`) to manage saved Wi-Fi networks and switch the active watchface.
