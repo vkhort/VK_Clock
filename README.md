@@ -1,6 +1,6 @@
 # VK_Clock — Universal Smart Watch Firmware & Watchface Builder for ESP32-S3
 
-[Русская версия (README_RU.md)](README_RU.md)
+[Russian version (README_RU.md)](README_RU.md)
 
 **VK_Clock** is a modular firmware for building desktop and wearable watches based on **ESP32-S3**, supporting displays of various resolutions and shapes (rectangular and round). The key feature of the project is **DialEditor**, an interactive browser-based watchface builder that lets you configure the position, scale, and behavior of watch hands or digital segments in real time directly from your PC without reflashing the microcontroller.
 
