@@ -12,6 +12,7 @@
 The **VK_Clock** rendering engine draws a watchface supporting 4 types of hands (hour, minute, second, subdial) with smooth rotation and transparency (`0xF81F`), as well as 4 types of segment indicators (7-segment for digits and 14-segment for letters and weekdays, including blinking elements).
 
 * **Analog Watchface (Rolex Daytona):**  
+<img width="280" height="325" alt="VK_Clock4" src="https://github.com/user-attachments/assets/a4cc7875-450a-4091-984b-d290673e42c8" />
 [Watch video: VK_Clock5.gif](docs/VK_Clock4.gif)
 
 * **Hybrid Digital-Analog Watchface (Casio AE-1200):**  
