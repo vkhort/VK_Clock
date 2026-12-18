@@ -108,11 +108,3 @@ Each watchface resides in its own directory inside `LittleFS` (up to 8 lowercase
    **PlatformIO → Project Tasks → General → Upload**.
 6. To customize watchfaces, open `DialEditor.html` in a Chromium-based browser (Chrome / Edge), enter the watch's IP address (or connect via USB), and click **Connect**.
 
----
-
-## Roadmap
-
-* **Swipe Navigation & Power Saving:** Capacitive touch support (`CST816T` / `SPD2010`) for left/right screen swiping, display sleep timeout, wake-on-touch or wrist-raise (`IMU QMI8658`), and disabling Wi-Fi between sync intervals.
-* **Weather Forecast Screen:** Detailed current-day weather conditions and next-day forecast.
-* **Currency & Market Quotes Screen:** Real-time exchange rates and asset prices configurable via an additional tab in `DialEditor`.
-* **Voice AI Assistant Integration (XiaoZhi AI):** Adding a fourth screen for boards equipped with a microphone and speaker (such as Waveshare 1.46").
