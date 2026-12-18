@@ -1,0 +1,9 @@
+# Конфигурация циферблата Casio AE-1200 (VK_Clock)
+item0=hand|small|Second|63|84|0.55|1.00
+item1=rect|small|Weekday|124|148|40|18|0x18E3|0xF81F|0
+item2=rect|small|Month|166|148|22|18|0x18E3|0xF81F|0
+item3=rect|small|Date|194|148|26|18|0x18E3|0xF81F|0
+item4=rect|hour|Hour|54|174|54|48|0x18E3|0xF81F|0
+item5=rect|hour|Blink|110|174|12|48|0x18E3|0xF81F|500
+item6=rect|minute|Minute|124|174|54|48|0x18E3|0xF81F|0
+item7=rect|second|Second|182|196|36|26|0x18E3|0xF81F|0

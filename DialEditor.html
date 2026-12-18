@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VK_Clock — Редактор циферблатов</title>
+  <link rel="stylesheet" href="DialEditor.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⌚</div>
+      <div>
+        <h1>VK_Clock DialEditor</h1>
+        <span class="subtitle" data-i18n="subtitle">Конструктор циферблатов (Waveshare ESP32-S3 240×280)</span>
+      </div>
+    </div>
+
+      <div class="field-group">
+        <label for="connType" data-i18n="lblConn">Подключение</label>
+        <select id="connType">
+          <option value="WiFi" selected>WiFi (HTTP)</option>
+          <option value="USB">USB (Serial)</option>
+        </select>
+      </div>
+
+      <div class="field-group" id="ipGroup">
+        <label for="ipAddress" data-i18n="lblIp">IP-адрес ESP32</label>
+        <input type="text" id="ipAddress" value="192.168.1.71" placeholder="192.168.x.x" />
+      </div>
+
+      <button id="btnConnect" class="btn btn-primary">Connect</button>
+      <div id="connStatus" class="status-badge status-offline" data-i18n="statusOff">Отключено</div>
+        <div class="field-group">
+          <label for="screenProfile">Экран</label>
+          <select id="screenProfile">
+            <option value="240x280x0" selected>1.69" (240×280)</option>
+            <option value="240x240x1">1.28" (240×240 круг)</option>
+            <option value="412x412x1">1.46" (412×412 круг)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="roundScale">Масштаб (круг)</label>
+          <input type="number" id="roundScale" value="1.00" min="0.40" max="1.20" step="0.02" style="width: 74px;" />
+        </div>
+
+      <div class="field-group">
+        <label for="langSelect">Lang</label>
+        <select id="langSelect">
+          <option value="RU" selected>RU</option>
+          <option value="EN">EN</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ЛЕВАЯ КОЛОНКА: Сначала Графика циферблата, затем Предпросмотр экрана -->
+    <section class="card preview-card">
+      <!-- Загрузка локальной графики с ПК (теперь сверху!) -->
+      <div class="local-files-box top-files-box">
+        <div class="box-title" data-i18n="gfxTitle">Графика циферблата (PNG, прозрачность 0xF81F)</div>
+        <div class="file-buttons-row">
+          <label class="btn btn-sky btn-sm">
+            <span data-i18n="btnOpenDir">📂 Открыть папку...</span>
+            <input type="file" id="dirPicker" webkitdirectory directory multiple hidden />
+          </label>
+          <button id="btnDownloadCfg" class="btn btn-outline btn-sm">💾 Скачать config</button>
+        </div>
+        <div class="sprites-status" id="spritesStatus">
+          <span class="chip" data-key="dial">dial.png</span>
+          <span class="chip" data-key="hour">hour_hand.png</span>
+          <span class="chip" data-key="minute">minute_hand.png</span>
+          <span class="chip" data-key="second">second_hand.png</span>
+          <span class="chip" data-key="small">subdial_hand.png</span>
+          <span class="chip" data-key="seg_hour">hour_segment.png</span>
+          <span class="chip" data-key="seg_minute">minute_segment.png</span>
+          <span class="chip" data-key="seg_second">second_segment.png</span>
+          <span class="chip" data-key="seg_small">small_segment.png</span>
+        </div>
+      </div>
+
+      <div class="card-header">
+        <h2 data-i18n="previewTitle">Предпросмотр экрана</h2>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="chkStatusBar" checked />
+          <span data-i18n="chkStatus">Зона статуса (18 px)</span>
+        </label>
+      </div>
+
+      <div class="preview-split">
+        <!-- Слева: сам экран -->
+        <div class="canvas-wrapper">
+          <canvas id="watchCanvas" width="240" height="280"></canvas>
+          <div class="cursor-coords" id="cursorCoords">X: 120, Y: 140</div>
+        </div>
+
+        <!-- Справа: кнопки и ползунки времени -->
+        <div class="time-controls">
+          <div class="time-mode-col">
+            <button id="btnToggleClock" class="btn btn-sky btn-sm">⏸ Пауза / Ручное</button>
+            <button id="btnNowTime" class="btn btn-outline btn-sm">🕒 Текущее время</button>
+          </div>
+
+          <div class="sliders-col" id="manualTimePanel">
+            <label>Час: <b id="valHour">10</b>
+              <input type="range" id="rngHour" min="0" max="23" value="10" />
+            </label>
+            <label>Мин: <b id="valMin">10</b>
+              <input type="range" id="rngMin" min="0" max="59" value="10" />
+            </label>
+            <label>Сек: <b id="valSec">30</b>
+              <input type="range" id="rngSec" min="0" max="59" value="30" />
+            </label>
+            <label>День: <b id="valDay">14</b>
+              <input type="range" id="rngDay" min="1" max="31" value="14" />
+            </label>
+            <label>Месяц: <b id="valMonth">12</b>
+              <input type="range" id="rngMonth" min="1" max="12" value="12" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПРАВАЯ КОЛОНКА: Имя/Центр -> Таблица элементов -> Кнопки отправки в ESP32 -->
+    <section class="card editor-card">
+      <div class="face-meta-row">
+        <div class="field-group">
+          <label for="faceSelect" data-i18n="lblFace">Циферблат на ESP32</label>
+          <select id="faceSelect" disabled>
+            <option value="rolex">rolex</option>
+            <option value="__NEW__">New...</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="faceName" data-i18n="lblFolder">Имя папки (до 8 строчных)</label>
+          <input type="text" id="faceName" maxlength="8" value="rolex" placeholder="rolex" />
+        </div>
+
+        <div class="field-group">
+          <label for="dialCenterX" data-i18n="lblCenterX">Центр X</label>
+          <input type="number" id="dialCenterX" value="120" min="0" max="280" style="width: 72px;" />
+        </div>
+
+        <div class="field-group">
+          <label for="dialCenterY" data-i18n="lblCenterY">Центр Y</label>
+          <input type="number" id="dialCenterY" value="140" min="0" max="280" style="width: 72px;" />
+        </div>
+      </div>
+
+      <!-- Таблица теперь СРАЗУ под параметрами папки, на одном уровне с экраном! -->
+      <div class="table-header-row">
+        <h3 data-i18n="tblTitle">Элементы циферблата (макс. 10)</h3>
+        <button id="btnAddItem" class="btn btn-sky btn-sm">+ Добавить элемент</button>
+      </div>
+
+      <div class="table-container">
+        <table id="itemsTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-i18n="thType">Тип</th>
+              <th data-i18n="thSource">Источник</th>
+              <th data-i18n="thSub">Стиль / Стрелка</th>
+              <th>X</th>
+              <th>Y</th>
+              <th>PivotY / W</th>
+              <th>Scale / H</th>
+              <th data-i18n="thExtra">Цвет / Миг.</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Кнопки отправки в ESP32 расположены ПОД таблицей -->
+      <div class="esp-actions bottom-esp-actions">
+        <button id="btnPreviewEsp" class="btn btn-sky" disabled title="Отправить в RAM контроллера без сохранения во Flash">
+          👁 Применить (без сохр.)
+        </button>
+        <button id="btnSaveEsp" class="btn btn-primary" disabled title="Записать в /<имя>/config во Flash">
+          💾 Сохранить в config
+        </button>
+        <button id="btnReadEsp" class="btn btn-outline" disabled title="Перечитать config из памяти ESP32">
+          🔄 Считать из config
+        </button>
+      </div>
+
+      <div class="config-preview-box">
+        <label for="rawConfig" data-i18n="lblRawCfg">Предпросмотр файла config:</label>
+        <textarea id="rawConfig" rows="5" readonly></textarea>
+      </div>
+
+      <div class="log-box" id="logBox">Готов к работе. Выберите USB или WiFi и нажмите Connect (или откройте локальную папку с графикой).</div>
+    </section>
+  </main>
+
+  <script src="DialEditor.js"></script>
+</body>
+</html>
