@@ -28,7 +28,7 @@ Watchface elements are configured in a desktop browser using the exact same spri
 ### 3. Built-in Device Web Portal
 The watch runs a lightweight HTTP server (accessible via its local IP address or through the fallback access point `VK_Clock` / `192.168.4.1`) to manage saved Wi-Fi networks and switch the active watchface.
 
-![Built-in VK_Clock Settings Web Interface](docs/VK_CLock3.png)
+![Built-in VK_Clock Settings Web Interface](docs/VK_Clock3.png)
 
 ---
 
