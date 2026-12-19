@@ -323,46 +323,128 @@ WiFiConnect::WiFiConnect()
 
 bool WiFiConnect::setupWiFi(WorkLittleFS& fs) {
     fsRef = &fs;
-    currentStatus = Status::CONNECTING;
 
-    // Перебираем по очереди массив из 3 сетей
+    // 1. Проверяем, задана ли хотя бы одна сеть
+    bool anyConfigured = false;
     for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
-        String ssid = fsRef->config.networks[i].ssid;
-        String pass = fsRef->config.networks[i].pass;
-
-        if (ssid.length() == 0) {
-#if DEBUG_MODE
-            Serial.printf("[WiFi] Слот %d пуст, пропускаем.\n", i);
-#endif
-            continue;
-        }
-
-        display.startConnect(ssid);
-
-#if DEBUG_MODE
-        Serial.printf("[WiFi] Попытка подключения [%d/%d] к '%s'...\n", i + 1, MAX_WIFI_NETWORKS, ssid.c_str());
-#endif
-
-        if (connectToNetwork(ssid, pass, WIFI_TIMEOUT_MS)) {
-            currentMode = Mode::STA_MODE;
-            currentStatus = Status::CONNECTED;
-            activeSSID = ssid;
-            WiFi.setSleep(false);
-
-            display.showStatus("IP: " + WiFi.localIP().toString());
-
-#if DEBUG_MODE
-            Serial.println("==========================================");
-            Serial.printf("[WiFi STA] Подключено к '%s'\n", activeSSID.c_str());
-            Serial.printf("[WiFi STA] IP адрес: %s\n", WiFi.localIP().toString().c_str());
-            Serial.println("==========================================");
-#endif
-            setupWebServer();
-            return true;
+        fsRef->config.networks[i].ssid.trim();
+        if (!fsRef->config.networks[i].ssid.isEmpty()) {
+            anyConfigured = true;
         }
     }
 
-    // Если ни одна из 3 сетей не подключилась — поднимаем AP 192.168.4.1
+    if (!anyConfigured) {
+#if DEBUG_MODE
+        Serial.println("[WiFi] Сети не заданы в памяти, запуск AP...");
+#endif
+        startAP();
+        return false;
+    }
+
+    // 2. Предварительное сканирование эфира
+    WiFi.mode(WIFI_STA);
+    vTaskDelay(100 / portTICK_PERIOD_MS);
+
+#if DEBUG_MODE
+    Serial.println("[WiFi] Сканирование доступных сетей...");
+#endif
+
+    int foundCount = WiFi.scanNetworks(false, false);
+
+    int bestRssi[MAX_WIFI_NETWORKS];
+    bool isVisible[MAX_WIFI_NETWORKS];
+    for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+        bestRssi[i] = -1000;
+        isVisible[i] = false;
+    }
+
+    if (foundCount > 0) {
+        for (int n = 0; n < foundCount; n++) {
+            String scannedSsid = WiFi.SSID(n);
+            int rssi = WiFi.RSSI(n);
+            for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+                if (!fsRef->config.networks[i].ssid.isEmpty() && scannedSsid == fsRef->config.networks[i].ssid) {
+                    isVisible[i] = true;
+                    if (rssi > bestRssi[i]) {
+                        bestRssi[i] = rssi;
+                    }
+                }
+            }
+        }
+    }
+    WiFi.scanDelete();
+
+    // 3. Сортируем видимые сохранённые сети по убыванию уровня сигнала (RSSI)
+    int order[MAX_WIFI_NETWORKS];
+    int visibleCount = 0;
+    for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+        if (isVisible[i]) {
+            order[visibleCount++] = i;
+        }
+    }
+
+    for (int a = 0; a < visibleCount - 1; a++) {
+        for (int b = a + 1; b < visibleCount; b++) {
+            if (bestRssi[order[b]] > bestRssi[order[a]]) {
+                int tmp = order[a];
+                order[a] = order[b];
+                order[b] = tmp;
+            }
+        }
+    }
+
+    // 4. Подключаемся к найденным сетям (начиная с самого сильного сигнала)
+    if (visibleCount > 0) {
+        for (int k = 0; k < visibleCount; k++) {
+            int idx = order[k];
+            String& ssid = fsRef->config.networks[idx].ssid;
+            String& pass = fsRef->config.networks[idx].pass;
+
+#if DEBUG_MODE
+            Serial.printf("[WiFi] Найдена сеть [%d/%d]: %s (RSSI: %d dBm). Подключение...\n",
+                          idx + 1, MAX_WIFI_NETWORKS, ssid.c_str(), bestRssi[idx]);
+#endif
+            display.showStatus("WiFi: " + ssid);
+
+            if (connectToNetwork(ssid, pass, WIFI_TIMEOUT_MS)) {
+                activeSSID = ssid;
+                currentMode = Mode::STA_MODE;
+                currentStatus = Status::CONNECTED;
+                WiFi.setSleep(false);
+
+#if DEBUG_MODE
+                Serial.printf("[WiFi] Подключено к %s! IP: %s\n",
+                              activeSSID.c_str(), WiFi.localIP().toString().c_str());
+#endif
+                display.showStatus("IP: " + getIPAddress());
+                setupWebServer();
+                return true;
+            }
+        }
+    } else {
+        // Резервный проход на случай скрытого SSID
+#if DEBUG_MODE
+        Serial.println("[WiFi] Известные сети в эфире не видны, пробуем скрытые SSID...");
+#endif
+        for (int i = 0; i < MAX_WIFI_NETWORKS; i++) {
+            String& ssid = fsRef->config.networks[i].ssid;
+            String& pass = fsRef->config.networks[i].pass;
+            if (ssid.isEmpty()) continue;
+
+            display.showStatus("WiFi: " + ssid);
+            if (connectToNetwork(ssid, pass, WIFI_TIMEOUT_MS)) {
+                activeSSID = ssid;
+                currentMode = Mode::STA_MODE;
+                currentStatus = Status::CONNECTED;
+                WiFi.setSleep(false);
+                display.showStatus("IP: " + getIPAddress());
+                setupWebServer();
+                return true;
+            }
+        }
+    }
+
+    // 5. Если ни одна сеть не ответила — запускаем точку доступа AP
 #if DEBUG_MODE
     Serial.println("[WiFi] Ни одна сеть не доступна. Запуск точки доступа AP...");
 #endif
@@ -371,7 +453,7 @@ bool WiFiConnect::setupWiFi(WorkLittleFS& fs) {
 }
 
 bool WiFiConnect::connectToNetwork(const String& ssid, const String& pass, unsigned long timeoutMs) {
-    WiFi.disconnect(true);
+    if (WiFi.status() == WL_CONNECTED) WiFi.disconnect(true);
     delay(NET_STABILIZATION_DELAY_MS);
     WiFi.mode(WIFI_STA);
     delay(NET_STABILIZATION_DELAY_MS);
